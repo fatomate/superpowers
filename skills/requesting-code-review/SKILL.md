@@ -17,7 +17,7 @@ whole-change result.
 **Mandatory:**
 - At R1 and R2 deliverable boundaries before dependent work starts
 - When classification is unknown, disputed, or forced by implementer concerns
-- After final validation and before merge to main
+- After final validation and before integration
 
 **Deferred to final review:**
 - Confirmed R0 deliverables with no exported or downstream-consumed interface,
@@ -45,15 +45,25 @@ BASE_SHA="$RECORDED_PRE_DELIVERABLE_SHA"
 HEAD_SHA=$(git rev-parse HEAD)
 
 # Final whole-change gate
-BASE_SHA=$(git merge-base main HEAD)
+INTEGRATION_BASE_REF="$RECORDED_INTENDED_INTEGRATION_TARGET"
+BASE_SHA=$(git merge-base "$INTEGRATION_BASE_REF" HEAD)
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
-**2. Dispatch code reviewer subagent:**
+The intended integration target must be recorded by the plan or workflow. If it
+is unknown, ask your human partner rather than inferring it from conventional
+branch names.
 
-Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md](code-reviewer.md)
+**2. Route the independent review checkpoint:**
+
+Set `{REVIEW_GATE}` to `task` or `final`, then fill the template at
+[code-reviewer.md](code-reviewer.md). If a reviewer subagent is available,
+dispatch it with that packet. If a reviewer subagent is unavailable, prepare
+the same packet for an independent human review checkpoint and block dependent
+work or integration until it is approved. The implementing session cannot approve its own review checkpoint.
 
 **Placeholders:**
+- `{REVIEW_GATE}` - `task` or `final`
 - `{DESCRIPTION}` - Brief summary of what you built
 - `{PLAN_OR_REQUIREMENTS}` - What it should do
 - `{BASE_SHA}` - Starting commit

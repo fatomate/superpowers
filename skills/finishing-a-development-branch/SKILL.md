@@ -68,12 +68,9 @@ This determines which menu to show and how cleanup works:
 
 ### Step 3: Determine Base Branch
 
-```bash
-# Try common base branches
-git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null
-```
-
-Or ask: "This branch split from main - is that correct?"
+Use the recorded intended integration target from the plan or workflow. If it
+is unknown, ask your human partner rather than inferring it from conventional
+branch names.
 
 ### Step 4: Present Options
 
@@ -118,8 +115,10 @@ git checkout <base-branch>
 git pull
 git merge <feature-branch>
 
-# Verify tests on merged result
-<test command>
+# Reuse evidence only when the exact merged HEAD/tree and claims still match.
+# Otherwise run the plan's affected final and integration validators and record
+# replacement evidence before cleanup.
+<affected final and integration validators>
 
 # Only after merge succeeds: cleanup worktree (Step 6), then delete branch
 ```

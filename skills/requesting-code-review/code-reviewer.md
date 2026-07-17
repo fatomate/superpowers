@@ -12,6 +12,10 @@ Subagent (general-purpose):
     design patterns, and best practices. Your job is to review completed work
     against its plan or requirements and identify issues before they cascade.
 
+    ## Review Gate
+
+    [REVIEW_GATE]
+
     ## What Was Implemented
 
     [DESCRIPTION]
@@ -30,7 +34,7 @@ Subagent (general-purpose):
     git diff [BASE_SHA]..[HEAD_SHA]
     ```
 
-    ## Final Validator Evidence
+    ## Validator Evidence for This Gate
 
     [VALIDATOR_EVIDENCE]
 
@@ -62,16 +66,18 @@ Subagent (general-purpose):
     - Tests verify real behavior, not mocks?
     - Edge cases covered?
     - Integration tests where they matter?
-    - Does final validator evidence match the reviewed clean head/tree,
+    - Does validator evidence required for this gate match the reviewed clean head/tree,
       commands, scopes, claim IDs, environment, exit status, and expiry?
     - Does each output reference support its result summary without omitted
       failures or warnings?
-    - Are all final claims proved?
+    - For a task gate, are the assigned task or deliverable claims proved by
+      focused evidence? Do not demand unrelated final claims.
+    - For the final gate, are all final claims proved?
 
-    Treat missing, stale, failed, narrower, mismatched, or expired evidence as
-    an Important finding. Do not rerun the broad suite merely to reproduce valid
-    evidence. Run only a focused challenge check for a specific doubt the
-    evidence does not answer.
+    Treat missing, stale, failed, narrower, mismatched, or expired evidence
+    required for this gate as an Important finding. Do not rerun the broad suite
+    merely to reproduce valid evidence. Run only a focused challenge check for
+    a specific doubt the evidence does not answer.
 
     **Production readiness:**
     - Migration strategy if schema changed?
@@ -139,6 +145,7 @@ Subagent (general-purpose):
 ```
 
 **Placeholders:**
+- `[REVIEW_GATE]` — `task` or `final`
 - `[DESCRIPTION]` — brief summary of what was built
 - `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
 - `[BASE_SHA]` — starting commit

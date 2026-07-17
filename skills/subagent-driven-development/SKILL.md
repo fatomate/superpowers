@@ -227,8 +227,9 @@ Use the evidence contract from `superpowers:verification-before-completion`.
 - A task reviewer consumes valid evidence and runs only a focused challenge
   check for a specific unanswered doubt.
 - After all deliverables, run the plan's final validator set once on the final
-  clean tree and record evidence for every final claim in
-  `.superpowers/sdd/final-evidence.md` before final review.
+  clean tree. Before writing evidence, run `scripts/sdd-workspace` and use the
+  returned path to record `final-evidence.md` for every final claim before final
+  review.
 - Code or generated-file changes, review fixes, dependency or configuration
   changes, merge, rebase, and cherry-pick invalidate affected evidence.
 - Missing or uncertain identity means rerun. Never promote focused task
@@ -281,7 +282,8 @@ the final whole-change review. When you fill a reviewer template:
   dispatch a fix that contradicts the plan without asking.
 - The final whole-change review gets a package too: run
   `scripts/review-package MERGE_BASE HEAD` (MERGE_BASE = the commit the
-  branch started from, e.g. `git merge-base main HEAD`) and include the
+  branch started from relative to the recorded intended integration target;
+  if that target is unknown, ask rather than infer it) and include the
   printed path in the final review dispatch, so the final reviewer reads
   one file instead of re-deriving the branch diff with git commands.
 - Every fix dispatch carries the implementer contract: the fix subagent
@@ -296,8 +298,8 @@ the final whole-change review. When you fill a reviewer template:
   session's final-review fix wave cost more than all its tasks combined.
   Any code or configuration fix invalidates affected final evidence. Rerun the
   required final validators on the new clean tree, record replacement evidence,
-  generate a fresh review package, and re-review the changed scope before
-  completion.
+  regenerate the review package from the original merge base to the current HEAD,
+  and repeat the final whole-change review until clean.
 
 ## File Handoffs
 

@@ -106,6 +106,9 @@ Subagent (general-purpose):
     - Is the test output pristine (no stray warnings or noise)?
 
     If you find issues during self-review, fix them now before reporting.
+    If self-review changes code, tests, generated files, dependencies, or
+    configuration, commit those changes, rerun the affected focused validators
+    on the new clean committed tree, and replace invalidated evidence before reporting.
 
     ## After Review Findings
 
@@ -134,9 +137,12 @@ Subagent (general-purpose):
       - `completed_at`: ISO-8601 timestamp
       - `exit_status`: exact exit status
       - `result_summary`: pass/fail counts and warning state
-      - `output_ref`: report section or ignored artifact with relevant unedited output
+      - `output_ref`: report section or ignored artifact with relevant sanitized output
       - `expires_at`: timestamp for expiring runtime evidence, otherwise `null`
       - Never include secret values, tokens, credentials, or raw environment dumps
+      - Reference secret command arguments by environment-variable or provider
+        names, never resolved values; replace sensitive output with explicit
+        `[REDACTED]` markers while preserving every failure and warning
     - Files changed
     - Self-review findings (if any)
     - Any issues or concerns

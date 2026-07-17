@@ -41,12 +41,15 @@ claim_ids:
 completed_at: ISO-8601 timestamp
 exit_status: 0
 result_summary: "148 passed, 0 failed, output pristine"
-output_ref: report section or ignored artifact with relevant unedited output
+output_ref: report section or ignored artifact with relevant sanitized output
 expires_at: null
 ```
 
 Record only environment identity, never secret values, tokens, credentials, or
-raw environment dumps. Redact sensitive command output before writing evidence.
+raw environment dumps. In recorded commands, reference secret arguments by
+environment-variable or provider names, never resolved values. Sanitize
+sensitive output with explicit `[REDACTED]` markers while preserving every
+failure and warning.
 
 For multi-step work, persist final records in an existing git-ignored workflow
 report so review, compaction recovery, and branch finishing consume the same
@@ -57,6 +60,10 @@ unignored evidence artifact that makes the recorded clean-tree state false.
 TDD RED/GREEN records prove development order and focused behavior. They do not
 automatically prove final lint, build, repository-wide test, or integration
 claims.
+
+Uncommitted fresh verification is not reusable evidence. It may support an
+immediate statement about the current working tree, but before recording
+reusable evidence, commit the relevant changes and rerun the required validators on the clean committed tree.
 
 ### Reuse is allowed only when
 

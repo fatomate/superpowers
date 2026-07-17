@@ -30,7 +30,8 @@ For each task:
 3. Use RED-GREEN-REFACTOR for behavior changes
 4. Run the focused task validators and record their evidence
 5. At an R1/R2 boundary, use `superpowers:requesting-code-review` before
-   dependent work; for confirmed R0, record review deferral to final
+   dependent work; when subagents are unavailable, use that skill's independent
+   human review checkpoint path; for confirmed R0, record review deferral to final
 6. Mark as completed
 
 ### Step 3: Complete Development
@@ -43,7 +44,7 @@ After all tasks complete and verified:
 - Use `superpowers:requesting-code-review` for the mandatory final whole-change
   review
 - If review fixes change the tree, replace invalidated final evidence and
-  re-review the changed scope
+  repeat the final whole-change review across the complete final range
 - Announce: "I'm using the finishing-a-development-branch skill to complete this work."
 - **REQUIRED SUB-SKILL:** Use superpowers:finishing-a-development-branch
 - Follow that skill; it should reuse matching final evidence, present options,

@@ -50,6 +50,7 @@ FINAL_REVIEWER="$REPO_ROOT/skills/requesting-code-review/code-reviewer.md"
 VERIFYING="$REPO_ROOT/skills/verification-before-completion/SKILL.md"
 FINISHING="$REPO_ROOT/skills/finishing-a-development-branch/SKILL.md"
 WORKTREES="$REPO_ROOT/skills/using-git-worktrees/SKILL.md"
+SDD_WORKSPACE="$REPO_ROOT/skills/subagent-driven-development/scripts/sdd-workspace"
 README="$REPO_ROOT/README.md"
 
 echo "Workflow efficiency contract tests"
@@ -73,7 +74,7 @@ assert_contains "$PLAN_REVIEWER" "A plan cannot label a task R0" \
 for file in "$WRITING_PLANS" "$PLAN_REVIEWER" "$SDD" "$REQUESTING_REVIEW"; do
   label="${file#"$REPO_ROOT/"}"
   for trigger in "money" "tenant data" "destructive" "idempotency"; do
-    assert_contains "$file" "$trigger" "$label keeps $trigger out of R0"
+    assert_contains "$file" "$trigger" "$label documents the $trigger risk trigger"
   done
 done
 
@@ -96,6 +97,14 @@ assert_contains "$IMPLEMENTER" "**Validator Evidence**" \
   "implementers report reusable validator evidence"
 assert_not_contains "$IMPLEMENTER" "full suite once before committing" \
   "implementers do not run the final suite per task"
+assert_contains "$IMPLEMENTER" "If self-review changes" \
+  "implementers invalidate evidence after self-review changes"
+assert_contains "$IMPLEMENTER" "replace invalidated evidence before reporting" \
+  "implementers replace self-review-stale evidence before reporting"
+assert_not_contains "$IMPLEMENTER" "unedited output" \
+  "implementer evidence permits secret redaction"
+assert_contains "$IMPLEMENTER" "[REDACTED]" \
+  "implementer evidence uses explicit redaction markers"
 
 assert_contains "$REVIEWER" "Validate the evidence identity" \
   "task reviewers verify evidence before relying on it"
@@ -105,10 +114,30 @@ assert_contains "$EXECUTING" "At an R1/R2 boundary" \
   "executing-plans reviews risk boundaries"
 assert_contains "$EXECUTING" "mandatory final whole-change" \
   "executing-plans preserves final review"
+assert_contains "$EXECUTING" "repeat the final whole-change review" \
+  "executing-plans repeats final review after fixes"
 assert_contains "$REQUESTING_REVIEW" "R1 and R2 deliverable boundaries" \
   "requesting-code-review follows risk-scaled cadence"
+assert_contains "$REQUESTING_REVIEW" "INTEGRATION_BASE_REF" \
+  "requesting-code-review uses the recorded integration target"
+assert_not_contains "$REQUESTING_REVIEW" "git merge-base main HEAD" \
+  "requesting-code-review does not hardcode main"
+assert_contains "$REQUESTING_REVIEW" "reviewer subagent is unavailable" \
+  "requesting-code-review supports no-subagent platforms"
+assert_contains "$REQUESTING_REVIEW" "cannot approve its own review checkpoint" \
+  "requesting-code-review preserves independent approval"
+assert_contains "$REQUESTING_REVIEW" "{REVIEW_GATE}" \
+  "requesting-code-review identifies task and final gates"
 assert_contains "$FINAL_REVIEWER" "Treat missing, stale, failed, narrower, mismatched, or expired evidence" \
   "final reviewer fails closed on invalid evidence"
+assert_contains "$FINAL_REVIEWER" "[REVIEW_GATE]" \
+  "reviewer receives the active gate"
+assert_contains "$FINAL_REVIEWER" "For a task gate" \
+  "reviewer scopes task evidence to task claims"
+assert_contains "$FINAL_REVIEWER" "For the final gate" \
+  "reviewer requires all final claims"
+assert_contains "$FINAL_REVIEWER" "required for this gate" \
+  "reviewer fails closed only on gate-required evidence"
 
 for field in head_sha tree_sha working_tree_clean command cwd scope environment claim_ids completed_at exit_status result_summary output_ref expires_at; do
   assert_contains "$VERIFYING" "$field" "validator evidence includes $field"
@@ -121,15 +150,48 @@ assert_contains "$VERIFYING" "scripts/sdd-workspace" \
   "SDD evidence uses a self-ignoring workspace"
 assert_not_contains "$VERIFYING" ".superpowers/validation/" \
   "verification does not invent an unignored evidence directory"
+assert_contains "$VERIFYING" "Uncommitted fresh verification is not reusable evidence" \
+  "verification distinguishes immediate from reusable evidence"
+assert_contains "$VERIFYING" "rerun the required validators on the clean committed tree" \
+  "verification records reusable evidence only after commit"
+assert_not_contains "$VERIFYING" "unedited output" \
+  "verification permits sanitized evidence output"
+assert_contains "$VERIFYING" "[REDACTED]" \
+  "verification requires explicit secret redaction markers"
 assert_contains "$FINISHING" "valid final-tree validator evidence" \
   "branch finishing reuses valid final evidence"
+assert_contains "$FINISHING" "affected final and integration validators" \
+  "branch finishing revalidates changed integration trees"
+assert_contains "$FINISHING" "before cleanup" \
+  "branch finishing validates the merged tree before cleanup"
 assert_contains "$WORKTREES" "cannot prove" \
   "baseline evidence cannot prove the changed tree"
+assert_contains "$SDD" "original merge base to the current HEAD" \
+  "SDD rebuilds the whole-change review range after fixes"
+assert_contains "$SDD" "repeat the final whole-change review" \
+  "SDD repeats whole-change review after final fixes"
+assert_not_contains "$SDD" "git merge-base main HEAD" \
+  "SDD does not hardcode main as the integration base"
 
 assert_not_contains "$README" "2-5 minutes each" \
   "README no longer promises microstep plans"
 assert_not_contains "$README" "review after each task" \
   "README no longer promises unconditional task review"
+
+tmp_repo="$(mktemp -d)"
+if (
+  cd "$tmp_repo" &&
+  git init -q &&
+  workspace="$("$SDD_WORKSPACE")" &&
+  printf 'kind: validator\n' > "$workspace/final-evidence.md" &&
+  git check-ignore -q ".superpowers/sdd/final-evidence.md" &&
+  [[ -z "$(git status --porcelain)" ]]
+); then
+  pass "sdd-workspace keeps final evidence ignored and the tree clean"
+else
+  fail "sdd-workspace keeps final evidence ignored and the tree clean"
+fi
+rm -rf "$tmp_repo"
 
 if [[ "$FAILURES" -gt 0 ]]; then
   echo "STATUS: FAILED ($FAILURES failure(s))"
