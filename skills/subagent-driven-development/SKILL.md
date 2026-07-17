@@ -227,9 +227,10 @@ Use the evidence contract from `superpowers:verification-before-completion`.
 - A task reviewer consumes valid evidence and runs only a focused challenge
   check for a specific unanswered doubt.
 - After all deliverables, run the plan's final validator set once on the final
-  clean tree. Before writing evidence, run `scripts/sdd-workspace` and use the
-  returned path to record `final-evidence.md` for every final claim before final
-  review.
+  clean tree. Before writing evidence, run this skill's
+  `scripts/sdd-workspace`: resolve it from this skill's directory while keeping
+  the target repository as the working directory, then use the returned path to
+  record `final-evidence.md` for every final claim before final review.
 - Code or generated-file changes, review fixes, dependency or configuration
   changes, merge, rebase, and cherry-pick invalidate affected evidence.
 - Missing or uncertain identity means rerun. Never promote focused task
@@ -380,12 +381,15 @@ Implementer: "Got it. Implementing now..."
 [Later] Implementer:
   - Implemented install-hook command
   - Added tests, 5/5 passing
-  - Recorded focused validator evidence for the committed tree
   - Self-review: Found I missed --force flag, added it
   - Committed
+  - Reran affected focused validators, 5/5 passing on the new clean committed tree
+  - Replaced invalidated validator evidence
 
-[Confirm R0: local command only, no exported contract or downstream dependency]
-[Mark Task 1 complete: review deferred to final]
+[Confirm R1: install-hook adds a user-facing CLI interface]
+[Run review-package, dispatch task reviewer with the printed path]
+Task reviewer: Spec ✅. Task quality: Approved.
+[Mark Task 1 complete: review clean]
 
 Task 2: Recovery modes
 

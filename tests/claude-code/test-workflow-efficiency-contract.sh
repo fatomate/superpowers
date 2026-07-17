@@ -131,6 +131,12 @@ assert_contains "$REQUESTING_REVIEW" "cannot approve its own review checkpoint" 
   "requesting-code-review preserves independent approval"
 assert_contains "$REQUESTING_REVIEW" "{REVIEW_GATE}" \
   "requesting-code-review identifies task and final gates"
+assert_contains "$REQUESTING_REVIEW" "REVIEW_GATE: task" \
+  "requesting-code-review example supplies the task review gate"
+assert_contains "$REQUESTING_REVIEW" "VALIDATOR_EVIDENCE: <task evidence path or records>" \
+  "requesting-code-review example supplies task validator evidence"
+assert_not_contains "$REQUESTING_REVIEW" 'git log --oneline | grep "Task 1"' \
+  "requesting-code-review example uses the recorded task base"
 assert_contains "$FINAL_REVIEWER" "Treat missing, stale, failed, narrower, mismatched, or expired evidence" \
   "final reviewer fails closed on invalid evidence"
 assert_contains "$FINAL_REVIEWER" "[REVIEW_GATE]" \
@@ -163,6 +169,10 @@ assert_not_contains "$VERIFYING" "unedited output" \
   "verification permits sanitized evidence output"
 assert_contains "$VERIFYING" "[REDACTED]" \
   "verification requires explicit secret redaction markers"
+assert_not_contains "$VERIFYING" "without having run verification" \
+  "verification red flags permit matching reusable evidence"
+assert_contains "$VERIFYING" "without valid verification evidence" \
+  "verification red flags require evidence rather than a duplicate run"
 assert_contains "$FINISHING" "valid final-tree validator evidence" \
   "branch finishing reuses valid final evidence"
 assert_contains "$FINISHING" "affected final and integration validators" \
@@ -177,8 +187,24 @@ assert_not_contains "$FINISHING" "Verify tests before offering options" \
   "branch finishing checklist does not narrow final evidence to tests"
 assert_contains "$FINISHING" "valid final evidence before offering options" \
   "branch finishing checklist requires valid final evidence"
+assert_not_contains "$FINISHING" "all tests pass" \
+  "branch finishing trigger does not imply tests alone are sufficient"
+assert_contains "$FINISHING" "description: Use when development work has reached an integration, pull-request, retention, or discard decision point" \
+  "branch finishing description is a trigger-only decision point"
 assert_contains "$WORKTREES" "cannot prove" \
   "baseline evidence cannot prove the changed tree"
+assert_contains "$SDD" "resolve it from this skill's directory" \
+  "SDD resolves the workspace helper from the skill directory"
+assert_contains "$SDD" "the target repository as the working directory" \
+  "SDD keeps workspace helper execution in the target repository"
+assert_not_contains "$SDD" "[Confirm R0: local command only, no exported contract or downstream dependency]" \
+  "SDD does not classify a new CLI command as R0"
+assert_contains "$SDD" "[Confirm R1: install-hook adds a user-facing CLI interface]" \
+  "SDD classifies the CLI command example as R1"
+assert_contains "$SDD" "Reran affected focused validators" \
+  "SDD example reruns validators after a self-review fix"
+assert_contains "$SDD" "Replaced invalidated validator evidence" \
+  "SDD example replaces stale evidence after a self-review fix"
 assert_contains "$SDD" "original merge base to the current HEAD" \
   "SDD rebuilds the whole-change review range after fixes"
 assert_contains "$SDD" "repeat the final whole-change review" \

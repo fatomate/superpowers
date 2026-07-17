@@ -83,14 +83,16 @@ work or integration until it is approved. The implementing session cannot approv
 
 You: This R1 deliverable must be reviewed before dependent work.
 
-BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | awk '{print $1}')
+BASE_SHA="$RECORDED_PRE_DELIVERABLE_SHA"
 HEAD_SHA=$(git rev-parse HEAD)
 
 [Dispatch code reviewer subagent]
+  REVIEW_GATE: task
   DESCRIPTION: Added verifyIndex() and repairIndex() with 4 issue types
   PLAN_OR_REQUIREMENTS: Task 2 from docs/superpowers/plans/deployment-plan.md
   BASE_SHA: a7981ec
   HEAD_SHA: 3df7661
+  VALIDATOR_EVIDENCE: <task evidence path or records>
 
 [Subagent returns]:
   Strengths: Clean architecture, real tests

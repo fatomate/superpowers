@@ -123,7 +123,7 @@ Skip any step = lying, not verifying
 - Reusing evidence after the tree, command, scope, or claim changed
 - Thinking "just this once"
 - Tired and wanting work over
-- **ANY wording implying success without having run verification**
+- **ANY wording implying success without valid verification evidence**
 
 ## Rationalization Prevention
 
