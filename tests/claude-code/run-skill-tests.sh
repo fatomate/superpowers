@@ -57,6 +57,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --help, -h           Show this help"
             echo ""
             echo "Tests:"
+            echo "  test-workflow-efficiency-contract.sh  Test workflow planning, review, and evidence contracts"
             echo "  test-subagent-driven-development.sh  Test skill loading and requirements"
             echo ""
             echo "Integration Tests (use --integration):"
@@ -75,6 +76,7 @@ done
 tests=(
     "test-worktree-path-policy.sh"
     "test-sdd-workspace.sh"
+    "test-workflow-efficiency-contract.sh"
     "test-subagent-driven-development.sh"
 )
 

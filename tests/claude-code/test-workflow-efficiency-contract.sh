@@ -51,10 +51,13 @@ VERIFYING="$REPO_ROOT/skills/verification-before-completion/SKILL.md"
 FINISHING="$REPO_ROOT/skills/finishing-a-development-branch/SKILL.md"
 WORKTREES="$REPO_ROOT/skills/using-git-worktrees/SKILL.md"
 SDD_WORKSPACE="$REPO_ROOT/skills/subagent-driven-development/scripts/sdd-workspace"
+SKILL_TEST_RUNNER="$REPO_ROOT/tests/claude-code/run-skill-tests.sh"
 README="$REPO_ROOT/README.md"
 
 echo "Workflow efficiency contract tests"
 
+assert_contains "$SKILL_TEST_RUNNER" '"test-workflow-efficiency-contract.sh"' \
+  "default skill runner includes the workflow efficiency contract"
 assert_contains "$WRITING_PLANS" "independently reviewable deliverable" \
   "plans use deliverable-sized tasks"
 assert_contains "$WRITING_PLANS" "**Behavioral Contract:**" \
@@ -138,6 +141,8 @@ assert_contains "$FINAL_REVIEWER" "For the final gate" \
   "reviewer requires all final claims"
 assert_contains "$FINAL_REVIEWER" "required for this gate" \
   "reviewer fails closed only on gate-required evidence"
+assert_contains "$FINAL_REVIEWER" "task-or-final evidence records" \
+  "reviewer placeholder documents evidence for both review gates"
 
 for field in head_sha tree_sha working_tree_clean command cwd scope environment claim_ids completed_at exit_status result_summary output_ref expires_at; do
   assert_contains "$VERIFYING" "$field" "validator evidence includes $field"
@@ -164,6 +169,14 @@ assert_contains "$FINISHING" "affected final and integration validators" \
   "branch finishing revalidates changed integration trees"
 assert_contains "$FINISHING" "before cleanup" \
   "branch finishing validates the merged tree before cleanup"
+assert_not_contains "$FINISHING" "Proceed with failing tests" \
+  "branch finishing red flags do not narrow the gate to tests"
+assert_not_contains "$FINISHING" "Merge without verifying tests on result" \
+  "branch finishing merge guard covers all final claims"
+assert_not_contains "$FINISHING" "Verify tests before offering options" \
+  "branch finishing checklist does not narrow final evidence to tests"
+assert_contains "$FINISHING" "valid final evidence before offering options" \
+  "branch finishing checklist requires valid final evidence"
 assert_contains "$WORKTREES" "cannot prove" \
   "baseline evidence cannot prove the changed tree"
 assert_contains "$SDD" "original merge base to the current HEAD" \

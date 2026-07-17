@@ -150,7 +150,8 @@ Subagent (general-purpose):
 - `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
 - `[BASE_SHA]` — starting commit
 - `[HEAD_SHA]` — ending commit
-- `[VALIDATOR_EVIDENCE]`: path to or contents of final-tree evidence records
+- `[VALIDATOR_EVIDENCE]`: path to or contents of task-or-final evidence records
+  required for this gate
 
 **Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
 
