@@ -7,7 +7,11 @@ description: Use when you have a spec or requirements for a multi-step task, bef
 
 ## Overview
 
-Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Write implementation contracts assuming the engineer has zero context for our
+codebase and questionable taste. Document the behavior, boundaries, exact paths
+and symbols, tests, dependencies, failure handling, review triggers, and
+validation needed to build each deliverable without rediscovering the design.
+DRY. YAGNI. TDD. Frequent commits.
 
 Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
 
@@ -35,21 +39,17 @@ This structure informs the task decomposition. Each task should produce self-con
 
 ## Task Right-Sizing
 
-A task is the smallest unit that carries its own test cycle and is worth a
-fresh reviewer's gate. When drawing task boundaries: fold setup,
-configuration, scaffolding, and documentation steps into the task whose
-deliverable needs them; split only where a reviewer could meaningfully
-reject one task while approving its neighbor. Each task ends with an
-independently testable deliverable.
+A task is one coherent, independently reviewable deliverable with its own
+complete test cycle. Fold setup, configuration, scaffolding, documentation, and
+the RED-GREEN-REFACTOR cycle into the deliverable that needs them. Split only
+when one result can be accepted or rejected without rejecting its neighbor.
 
-## Bite-Sized Task Granularity
+## Deliverable-Sized Contract Granularity
 
-**Each step is one action (2-5 minutes):**
-- "Write the failing test" - step
-- "Run it to make sure it fails" - step
-- "Implement the minimal code to make the test pass" - step
-- "Run the tests and make sure they pass" - step
-- "Commit" - step
+Do not turn setup, one test, one implementation edit, one validator command, and
+one commit into separate plan tasks. Keep those ordered actions inside the
+deliverable's contract. A task boundary should reduce coordination or review
+risk, not create another dispatch merely because five minutes elapsed.
 
 ## Plan Document Header
 
@@ -73,6 +73,18 @@ naming and copy rules, platform requirements — one line each, with exact
 values copied verbatim from the spec. Every task's requirements implicitly
 include this section.]
 
+## Workflow Contract
+
+| Claim ID | Required final outcome | Validator command | Expected result |
+|----------|------------------------|-------------------|-----------------|
+| C1 | [observable outcome] | `[exact command]` | [exit status and signal] |
+
+- Observable high-risk surfaces that require task-boundary review
+- Final whole-change review requirement
+- Integration validator commands for any merge, rebase, cherry-pick, or other
+  operation that creates a new tree
+- Expiry conditions for external-service or runtime evidence, if applicable
+
 ---
 ```
 
@@ -92,37 +104,44 @@ include this section.]
   and return types. A task's implementer sees only their own task; this
   block is how they learn the names and types neighboring tasks use.]
 
-- [ ] **Step 1: Write the failing test**
+**Behavioral Contract:**
+- Inputs and preconditions: [exact values, states, or events]
+- Outputs and state transitions: [observable behavior]
+- Invariants and failure behavior: [errors, retries, rollback, compatibility]
 
-```python
-def test_specific_behavior():
-    result = function(input)
-    assert result == expected
-```
+**Acceptance Tests:**
+- RED: `[exact command]` → [specific expected failure before implementation]
+- GREEN: `[exact command]` → [specific expected passing result]
+- Edge cases: [named behaviors and expected outcomes]
 
-- [ ] **Step 2: Run test to verify it fails**
+**Dependencies:**
+- Requires: [earlier task, existing helper, external prerequisite]
+- Enables: [later task or consumer]
 
-Run: `pytest tests/path/test.py::test_name -v`
-Expected: FAIL with "function not defined"
+**Failure / Rollback:**
+- [how partial work fails safely and how to revert this deliverable]
 
-- [ ] **Step 3: Write minimal implementation**
+**Review Triggers:**
+- [R0, R1, or R2 plus every observable trigger; use `R0: none` only when no
+  exported or downstream-consumed interface, user-visible failure behavior,
+  shared format/configuration, multi-module integration, auth, permissions,
+  secrets, money, tenant data, migration, destructive operation, queue,
+  retry/idempotency, concurrency, production configuration, deployment effect,
+  trust boundary, or cross-service contract changes]
 
-```python
-def function(input):
-    return expected
-```
+**Focused Validation:**
+- `[exact task-slice command]` → [claim it proves]
 
-- [ ] **Step 4: Run test to verify it passes**
+**Final Claims:**
+- [IDs from the top-level Workflow Contract covered by this task]
 
-Run: `pytest tests/path/test.py::test_name -v`
-Expected: PASS
+**Implementation Notes:**
+- [existing helpers, constraints, algorithms, or protocol shapes to reuse]
+- Include an exact code snippet only when an algorithm, protocol, migration, or
+  generated text would otherwise be ambiguous. Do not duplicate the complete
+  production implementation by default.
 
-- [ ] **Step 5: Commit**
-
-```bash
-git add tests/path/test.py src/path/file.py
-git commit -m "feat: add specific feature"
-```
+- [ ] Implement this deliverable with RED-GREEN-REFACTOR and commit it.
 ````
 
 ## No Placeholders
@@ -130,15 +149,18 @@ git commit -m "feat: add specific feature"
 Every step must contain the actual content an engineer needs. These are **plan failures** — never write them:
 - "TBD", "TODO", "implement later", "fill in details"
 - "Add appropriate error handling" / "add validation" / "handle edge cases"
-- "Write tests for the above" (without actual test code)
-- "Similar to Task N" (repeat the code — the engineer may be reading tasks out of order)
-- Steps that describe what to do without showing how (code blocks required for code steps)
+- "Write tests for the above" (without named behavior, command, and expected result)
+- "Similar to Task N" (name the exact dependency or reusable interface)
+- Contracts that describe what to do without exact paths, symbols, behavior,
+  commands, or observable outcomes
 - References to types, functions, or methods not defined in any task
 
 ## Remember
 - Exact file paths always
-- Complete code in every step — if a step changes code, show the code
+- Exact symbols, interfaces, behavioral contracts, and failure behavior
 - Exact commands with expected output
+- Explicit dependencies, review triggers, and final claim IDs
+- Production code only when it removes real ambiguity
 - DRY, YAGNI, TDD, frequent commits
 
 ## Self-Review
@@ -151,6 +173,14 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 
+**4. Contract coverage:** Does every task include behavior, acceptance tests,
+dependencies, failure handling, review triggers, focused validation, and final
+claim IDs? Does every final claim have a validator command?
+
+**5. Review classification:** Does an R0 task actually have none of the complete
+R1/R2 triggers listed in the task template? Unknown or disputed classification
+defaults to R1.
+
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
 ## Execution Handoff
@@ -159,7 +189,8 @@ After saving the plan, offer execution choice:
 
 **"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Two execution options:**
 
-**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per task, review between tasks, fast iteration
+**1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per
+deliverable, use risk-triggered task reviews, and run a final whole-change review
 
 **2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
 
@@ -167,7 +198,8 @@ After saving the plan, offer execution choice:
 
 **If Subagent-Driven chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
-- Fresh subagent per task + two-stage review
+- Fresh subagent per deliverable + risk-triggered task review + final
+  whole-change review
 
 **If Inline Execution chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:executing-plans

@@ -25,16 +25,29 @@ Load plan, review critically, execute all tasks, report when complete.
 
 For each task:
 1. Mark as in_progress
-2. Follow each step exactly (plan has bite-sized steps)
-3. Run verifications as specified
-4. Mark as completed
+2. Follow the deliverable-sized task contract: behavior, interfaces,
+   dependencies, acceptance tests, failure handling, and review triggers
+3. Use RED-GREEN-REFACTOR for behavior changes
+4. Run the focused task validators and record their evidence
+5. At an R1/R2 boundary, use `superpowers:requesting-code-review` before
+   dependent work; for confirmed R0, record review deferral to final
+6. Mark as completed
 
 ### Step 3: Complete Development
 
 After all tasks complete and verified:
+- Run the plan's final validator set once on the final clean tree and record the
+  evidence for every final claim in the current execution report or an existing
+  git-ignored evidence file; if neither is available, keep it inline rather than
+  creating an unignored artifact
+- Use `superpowers:requesting-code-review` for the mandatory final whole-change
+  review
+- If review fixes change the tree, replace invalidated final evidence and
+  re-review the changed scope
 - Announce: "I'm using the finishing-a-development-branch skill to complete this work."
 - **REQUIRED SUB-SKILL:** Use superpowers:finishing-a-development-branch
-- Follow that skill to verify tests, present options, execute choice
+- Follow that skill; it should reuse matching final evidence, present options,
+  and execute the chosen integration path
 
 ## When to Stop and Ask for Help
 
@@ -56,7 +69,7 @@ After all tasks complete and verified:
 
 ## Remember
 - Review plan critically first
-- Follow plan steps exactly
+- Follow each deliverable contract exactly
 - Don't skip verifications
 - Reference skills when plan says to
 - Stop when blocked, don't guess

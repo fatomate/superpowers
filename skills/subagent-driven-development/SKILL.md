@@ -5,11 +5,13 @@ description: Use when executing implementation plans with independent tasks in t
 
 # Subagent-Driven Development
 
-Execute plan by dispatching a fresh implementer subagent per task, a task review (spec compliance + code quality) after each, and a broad whole-branch review at the end.
+Execute a plan with a fresh implementer subagent per deliverable,
+risk-triggered task reviews, and a broad whole-change review at the end.
 
 **Why subagents:** You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
 
-**Core principle:** Fresh subagent per task + task review (spec + quality) + broad final review = high quality, fast iteration
+**Core principle:** Fresh context per deliverable + review where risk changes +
+valid evidence for the current tree + mandatory final review
 
 **Narration:** between tool calls, narrate at most one short line — the
 ledger and the tool results carry the record.
@@ -39,7 +41,7 @@ digraph when_to_use {
 **vs. Executing Plans (parallel session):**
 - Same session (no context switch)
 - Fresh subagent per task (no context pollution)
-- Review after each task (spec compliance + code quality), broad review at the end
+- Review R1/R2 deliverables before dependent work, broad review at the end
 - Faster iteration (no human-in-loop between tasks)
 
 ## The Process
@@ -53,15 +55,17 @@ digraph process {
         "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
         "Implementer subagent asks questions?" [shape=diamond];
         "Answer questions, provide context" [shape=box];
-        "Implementer subagent implements, tests, commits, self-reviews" [shape=box];
+        "Implementer subagent implements, commits, validates, self-reviews" [shape=box];
+        "Task review required by risk or concerns?" [shape=diamond];
         "Write diff file, dispatch task reviewer subagent (./task-reviewer-prompt.md)" [shape=box];
         "Task reviewer reports spec ✅ and quality approved?" [shape=diamond];
         "Dispatch fix subagent for Critical/Important findings" [shape=box];
-        "Mark task complete in todo list and progress ledger" [shape=box];
+        "Mark task complete; record reviewed or deferred status and evidence" [shape=box];
     }
 
     "Read plan, note context and global constraints, create todos" [shape=box];
     "More tasks remain?" [shape=diamond];
+    "Run final validator set once on final clean tree" [shape=box];
     "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
@@ -69,15 +73,18 @@ digraph process {
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer subagent asks questions?";
     "Implementer subagent asks questions?" -> "Answer questions, provide context" [label="yes"];
     "Answer questions, provide context" -> "Dispatch implementer subagent (./implementer-prompt.md)";
-    "Implementer subagent asks questions?" -> "Implementer subagent implements, tests, commits, self-reviews" [label="no"];
-    "Implementer subagent implements, tests, commits, self-reviews" -> "Write diff file, dispatch task reviewer subagent (./task-reviewer-prompt.md)";
+    "Implementer subagent asks questions?" -> "Implementer subagent implements, commits, validates, self-reviews" [label="no"];
+    "Implementer subagent implements, commits, validates, self-reviews" -> "Task review required by risk or concerns?";
+    "Task review required by risk or concerns?" -> "Write diff file, dispatch task reviewer subagent (./task-reviewer-prompt.md)" [label="yes"];
+    "Task review required by risk or concerns?" -> "Mark task complete; record reviewed or deferred status and evidence" [label="no - R0"];
     "Write diff file, dispatch task reviewer subagent (./task-reviewer-prompt.md)" -> "Task reviewer reports spec ✅ and quality approved?";
     "Task reviewer reports spec ✅ and quality approved?" -> "Dispatch fix subagent for Critical/Important findings" [label="no"];
     "Dispatch fix subagent for Critical/Important findings" -> "Write diff file, dispatch task reviewer subagent (./task-reviewer-prompt.md)" [label="re-review"];
-    "Task reviewer reports spec ✅ and quality approved?" -> "Mark task complete in todo list and progress ledger" [label="yes"];
-    "Mark task complete in todo list and progress ledger" -> "More tasks remain?";
+    "Task reviewer reports spec ✅ and quality approved?" -> "Mark task complete; record reviewed or deferred status and evidence" [label="yes"];
+    "Mark task complete; record reviewed or deferred status and evidence" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
-    "More tasks remain?" -> "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)" [label="no"];
+    "More tasks remain?" -> "Run final validator set once on final clean tree" [label="no"];
+    "Run final validator set once on final clean tree" -> "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)";
     "Dispatch final code reviewer subagent (../requesting-code-review/code-reviewer.md)" -> "Use superpowers:finishing-a-development-branch";
 }
 ```
@@ -96,6 +103,50 @@ before execution begins, not one interrupt per discovery mid-plan. If the
 scan is clean, proceed without comment. The review loop remains the net for
 conflicts that only emerge from implementation.
 
+## Review Cadence
+
+Classify each deliverable from observable plan and diff facts. File count alone
+neither triggers nor suppresses review.
+
+### R0: bounded low risk
+
+Use only when the deliverable is localized and has none of the R1/R2 triggers
+below: exported or downstream-consumed interfaces, user-visible failure
+behavior, shared formats or configuration, multi-module integration, auth,
+permissions, secrets, money, tenant data, migrations, destructive operations,
+queues, retries, idempotency, concurrency, production configuration, deployment
+behavior, trust boundaries, or cross-service contracts.
+
+- No task reviewer.
+- Record `review deferred to final` in the progress ledger.
+- Final whole-change review is mandatory.
+
+### R1: meaningful risk
+
+Use when the deliverable changes an exported interface, user-visible failure
+behavior, shared format or configuration, multi-module integration, or an
+interface consumed by a later task.
+
+- Review this deliverable before dependent work starts.
+- Require both spec-compliance and task-quality verdicts.
+- The final whole-change review remains mandatory.
+
+### R2: high risk
+
+Use for auth, permissions, secrets, money, tenant data, migrations, destructive
+operations, queues, retries, idempotency, concurrency, production
+configuration, deployment behavior, trust boundaries, or cross-service
+contracts.
+
+- Review every risk-bearing slice before dependent work starts.
+- Add a specialist only for the changed trust boundary.
+- The final whole-change review remains mandatory.
+
+Unknown classification defaults to R1. A plan cannot suppress an observable
+trigger by labeling the task R0. `DONE_WITH_CONCERNS`, unresolved assumptions,
+unexpected architecture changes, or reviewer-requested follow-up force task
+review. Downgrading a trigger requires an approved plan amendment.
+
 ## Model Selection
 
 Use the least powerful model that can handle each role to conserve cost and increase speed.
@@ -105,7 +156,7 @@ Use the least powerful model that can handle each role to conserve cost and incr
 **Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
 
 **Architecture and design tasks**: use the most capable available model.
-The final whole-branch review is one of these — dispatch it on the most
+The final whole-change review is one of these, dispatch it on the most
 capable available model, not the session default.
 
 **Review tasks**: choose the model with the same judgment, scaled to the
@@ -120,12 +171,12 @@ most expensive — which silently defeats this section.
 many turns a subagent takes, and the cheapest models routinely take 2-3× the
 turns on multi-step work — costing more overall. Use a mid-tier model as the
 floor for reviewers and for implementers working from prose descriptions.
-When the task's plan text contains the complete code to write, the
-implementation is transcription plus testing: use the cheapest tier for
-that implementer. Single-file mechanical fixes also take the cheapest tier.
+When the task's contract removes all design judgment and leaves mechanical
+implementation plus testing, use the cheapest tier for that implementer.
+Single-file mechanical fixes also take the cheapest tier.
 
 **Task complexity signals (implementation tasks):**
-- Touches 1-2 files with a complete spec → cheap model
+- Touches 1-2 files with a complete behavioral contract → cheap model
 - Touches multiple files with integration concerns → standard model
 - Requires design judgment or broad codebase understanding → most capable model
 
@@ -133,9 +184,18 @@ that implementer. Single-file mechanical fixes also take the cheapest tier.
 
 Implementer subagents report one of four statuses. Handle each appropriately:
 
-**DONE:** Generate the review package (`scripts/review-package BASE HEAD`, from this skill's directory — it prints the unique file path it wrote; BASE is the commit you recorded before dispatching the implementer — never `HEAD~1`, which silently drops all but the last commit of a multi-commit task), then dispatch the task reviewer with the printed path.
+**DONE:** Check the task's R0/R1/R2 classification against the actual diff and
+validate the implementer's evidence identity. For R1/R2, generate the review
+package (`scripts/review-package BASE HEAD`, from this skill's directory; it
+prints the unique file path it wrote; BASE is the commit you recorded before
+dispatching the implementer. Never use `HEAD~1`, which silently drops all but the
+last commit of a multi-commit task), then dispatch the task reviewer with the
+printed path. For a confirmed R0 task, record `review deferred to final` and
+continue.
 
-**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before proceeding. If the concerns are about correctness or scope, address them before review. If they're observations (e.g., "this file is getting large"), note them and proceed to review.
+**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts.
+Read the concerns, address correctness or scope questions, and dispatch a task
+review regardless of the original tier.
 
 **NEEDS_CONTEXT:** The implementer needs information that wasn't provided. Provide the missing context and re-dispatch.
 
@@ -156,15 +216,34 @@ complete: you hold the plan and cross-task context the reviewer
 lacks. If you confirm an item is a real gap, treat it as a failed spec
 review — send it back to the implementer and re-review.
 
+## Validator Evidence Handoff
+
+Use the evidence contract from `superpowers:verification-before-completion`.
+
+- Implementers record focused validator evidence after the task is committed.
+- Validate current clean HEAD/tree, command, working directory, scope, claim
+  IDs, environment, exit status, result, supporting output, and expiry before
+  relying on it.
+- A task reviewer consumes valid evidence and runs only a focused challenge
+  check for a specific unanswered doubt.
+- After all deliverables, run the plan's final validator set once on the final
+  clean tree and record evidence for every final claim in
+  `.superpowers/sdd/final-evidence.md` before final review.
+- Code or generated-file changes, review fixes, dependency or configuration
+  changes, merge, rebase, and cherry-pick invalidate affected evidence.
+- Missing or uncertain identity means rerun. Never promote focused task
+  evidence into a broader final claim.
+
 ## Constructing Reviewer Prompts
 
-Per-task reviews are task-scoped gates. The broad review happens once, at the
-final whole-branch review. When you fill a reviewer template:
+Triggered task reviews are task-scoped gates. The broad review happens once, at
+the final whole-change review. When you fill a reviewer template:
 
 - Do not add open-ended directives like "check all uses" or "run race tests
   if useful" without a concrete, task-specific reason
-- Do not ask a reviewer to re-run tests the implementer already ran on the
-  same code — the implementer's report carries the test evidence
+- Do not ask a reviewer to re-run a validator with valid matching evidence.
+  The implementer's report carries task evidence; the controller carries final
+  evidence.
 - Do not pre-judge findings for the reviewer — never instruct a reviewer to
   ignore or not flag a specific issue. If you believe a finding would be a
   false positive, let the reviewer raise it and adjudicate it in the review
@@ -193,14 +272,14 @@ final whole-branch review. When you fill a reviewer template:
   touches, and the global constraints. Nothing else.
 - Dispatch fix subagents for Critical and Important findings. Record Minor
   findings in the progress ledger as you go, and point the final
-  whole-branch review at that list so it can triage which must be fixed
+  whole-change review at that list so it can triage which must be fixed
   before merge. A roll-up nobody reads is a silent discard.
 - A finding labeled plan-mandated — or any finding that conflicts with
   what the plan's text requires — is the human's decision, like any plan
   contradiction: present the finding and the plan text, ask which governs.
   Do not dismiss the finding because the plan mandates it, and do not
   dispatch a fix that contradicts the plan without asking.
-- The final whole-branch review gets a package too: run
+- The final whole-change review gets a package too: run
   `scripts/review-package MERGE_BASE HEAD` (MERGE_BASE = the commit the
   branch started from, e.g. `git merge-base main HEAD`) and include the
   printed path in the final review dispatch, so the final reviewer reads
@@ -211,10 +290,14 @@ final whole-branch review. When you fill a reviewer template:
   whole suite. Before re-dispatching the reviewer, confirm the fix report
   contains the covering tests, the command run, and the output; dispatch
   the re-review once all three are present.
-- If the final whole-branch review returns findings, dispatch ONE fix
+- If the final whole-change review returns findings, dispatch ONE fix
   subagent with the complete findings list — not one fixer per finding.
   Per-finding fixers each rebuild context and re-run suites; a real
   session's final-review fix wave cost more than all its tasks combined.
+  Any code or configuration fix invalidates affected final evidence. Rerun the
+  required final validators on the new clean tree, record replacement evidence,
+  generate a fresh review package, and re-review the changed scope before
+  completion.
 
 ## File Handoffs
 
@@ -240,6 +323,9 @@ and is re-read on every later turn. Hand artifacts over as files:
 - **Reviewer inputs:** the task reviewer gets three paths — the same brief
   file, the report file, and the review package — plus the global
   constraints that bind the task.
+- **Final reviewer inputs:** the final reviewer gets the plan, whole-change
+  review package, final validator evidence, and unresolved Minor findings from
+  the progress ledger.
 - Fix dispatches append their fix report (with test results) to the same
   report file and return a short summary; re-reviews read the updated file.
 
@@ -254,9 +340,12 @@ a ledger file, not only in todos.
   `cat "$(git rev-parse --show-toplevel)/.superpowers/sdd/progress.md"`. Tasks listed there
   as complete are DONE — do not re-dispatch them; resume at the first task
   not marked complete.
-- When a task's review comes back clean, append one line to the ledger in
-  the same message as your other bookkeeping:
-  `Task N: complete (commits <base7>..<head7>, review clean)`.
+- When a task reaches its required gate, append one line to the ledger in the
+  same message as your other bookkeeping:
+  `Task N: complete (R0, commits <base7>..<head7>, review deferred to final,
+  evidence <report path>)` or
+  `Task N: complete (R1/R2, commits <base7>..<head7>, review clean,
+  evidence <report path>)`.
 - The ledger is your recovery map: the commits it names exist in git even
   when your context no longer remembers creating them. After compaction,
   trust the ledger and `git log` over your own recollection.
@@ -267,7 +356,7 @@ a ledger file, not only in todos.
 
 - [implementer-prompt.md](implementer-prompt.md) - Dispatch implementer subagent
 - [task-reviewer-prompt.md](task-reviewer-prompt.md) - Dispatch task reviewer subagent (spec compliance + code quality)
-- Final whole-branch review: use superpowers:requesting-code-review's [code-reviewer.md](../requesting-code-review/code-reviewer.md)
+- Final whole-change review: use superpowers:requesting-code-review's [code-reviewer.md](../requesting-code-review/code-reviewer.md)
 
 ## Example Workflow
 
@@ -289,14 +378,12 @@ Implementer: "Got it. Implementing now..."
 [Later] Implementer:
   - Implemented install-hook command
   - Added tests, 5/5 passing
+  - Recorded focused validator evidence for the committed tree
   - Self-review: Found I missed --force flag, added it
   - Committed
 
-[Run review-package, dispatch task reviewer with the printed path]
-Task reviewer: Spec ✅ - all requirements met, nothing extra.
-  Strengths: Good test coverage, clean. Issues: None. Task quality: Approved.
-
-[Mark Task 1 complete]
+[Confirm R0: local command only, no exported contract or downstream dependency]
+[Mark Task 1 complete: review deferred to final]
 
 Task 2: Recovery modes
 
@@ -306,9 +393,11 @@ Implementer: [No questions, proceeds]
 Implementer:
   - Added verify/repair modes
   - 8/8 tests passing
+  - Recorded focused validator evidence for the committed tree
   - Self-review: All good
   - Committed
 
+[Confirm R1: exported modes are consumed by later tasks]
 [Run review-package, dispatch task reviewer with the printed path]
 Task reviewer: Spec ❌:
   - Missing: Progress reporting (spec says "report every 100 items")
@@ -326,6 +415,7 @@ Task reviewer: Spec ✅. Task quality: Approved.
 ...
 
 [After all tasks]
+[Run the final validator set once on the final clean tree and record evidence]
 [Dispatch final code-reviewer]
 Final reviewer: All requirements met, ready to merge
 
@@ -343,7 +433,7 @@ Done!
 **vs. Executing Plans:**
 - Same session (no handoff)
 - Continuous progress (no waiting)
-- Review checkpoints automatic
+- Review checkpoints triggered by observable risk
 
 **Efficiency gains:**
 - Controller curates exactly what context is needed; bulk artifacts move
@@ -353,22 +443,26 @@ Done!
 
 **Quality gates:**
 - Self-review catches issues before handoff
-- Task review carries two verdicts: spec compliance and code quality
+- R1/R2 task review carries two verdicts: spec compliance and code quality
+- R0 changes remain visible to the mandatory final whole-change review
 - Review loops ensure fixes actually work
+- Final validator evidence proves the current clean tree once
 - Spec compliance prevents over/under-building
 - Code quality ensures implementation is well-built
 
 **Cost:**
-- More subagent invocations (implementer + reviewer per task)
+- More subagent invocations for R1/R2 deliverables
 - Controller does more prep work (extracting all tasks upfront)
-- Review loops add iterations
-- But catches issues early (cheaper than debugging later)
+- Triggered review loops add iterations where risk justifies them
+- R0 deferral and evidence reuse avoid routine duplicate calls and suites
 
 ## Red Flags
 
 **Never:**
 - Start implementation on main/master branch without explicit user consent
-- Skip task review, or accept a report missing either verdict (spec compliance AND task quality are both required)
+- Bypass a required R1/R2 review, or accept it without both verdicts
+- Classify an unknown or disputed task as R0
+- Treat R0 deferral as exemption from the final whole-change review
 - Proceed with unfixed issues
 - Dispatch multiple implementation subagents in parallel (conflicts)
 - Make a subagent read the whole plan file (hand it its task brief —
@@ -377,14 +471,15 @@ Done!
 - Ignore subagent questions (answer before letting them proceed)
 - Accept "close enough" on spec compliance (reviewer found spec issues = not done)
 - Skip review loops (reviewer found issues = implementer fixes = review again)
-- Let implementer self-review replace actual review (both are needed)
+- Let implementer self-review replace a triggered task review or final review
 - Tell a reviewer what not to flag, or pre-rate a finding's severity in the
   dispatch prompt ("treat it as Minor at most") — the plan's example code is
   a starting point, not evidence that its weaknesses were chosen
 - Dispatch a task reviewer without a diff file — generate it first
   (`scripts/review-package BASE HEAD`) and name the printed path in the
   prompt
-- Move to next task while the review has open Critical/Important issues
+- Move to dependent work while a required review has open Critical/Important issues
+- Reuse evidence after any identity field or relevant environment changed
 - Re-dispatch a task the progress ledger already marks complete — check
   the ledger (and `git log`) after any compaction or resume
 
@@ -408,7 +503,7 @@ Done!
 **Required workflow skills:**
 - **superpowers:using-git-worktrees** - Ensures isolated workspace (creates one or verifies existing)
 - **superpowers:writing-plans** - Creates the plan this skill executes
-- **superpowers:requesting-code-review** - Code review template for the final whole-branch review
+- **superpowers:requesting-code-review** - Code review template for the final whole-change review
 - **superpowers:finishing-a-development-branch** - Complete development after all tasks
 
 **Subagents should use:**

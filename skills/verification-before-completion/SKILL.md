@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always
+description: Use when about to claim work is complete, fixed, or passing, before committing or creating PRs
 ---
 
 # Verification Before Completion
@@ -16,23 +16,80 @@ Claiming work is complete without verification is dishonesty, not efficiency.
 ## The Iron Law
 
 ```
-NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
+NO COMPLETION CLAIMS WITHOUT VALID VERIFICATION EVIDENCE FOR THE CURRENT TREE
 ```
 
-If you haven't run the verification command in this message, you cannot claim it passes.
+Run the proving command when valid evidence does not already exist. Never
+substitute memory, an agent's summary, or evidence from a different tree,
+scope, command, environment, or claim.
+
+## Validator Evidence Contract
+
+Reusable validator evidence is a record with these fields:
+
+```yaml
+kind: validator
+head_sha: full committed HEAD
+tree_sha: git rev-parse HEAD^{tree}
+working_tree_clean: true
+command: exact command
+cwd: repository-relative or absolute working directory
+scope: files, package, repository, or integration boundary
+environment: relevant runtime, toolchain, service, and dependency identity
+claim_ids:
+  - tests
+completed_at: ISO-8601 timestamp
+exit_status: 0
+result_summary: "148 passed, 0 failed, output pristine"
+output_ref: report section or ignored artifact with relevant unedited output
+expires_at: null
+```
+
+Record only environment identity, never secret values, tokens, credentials, or
+raw environment dumps. Redact sensitive command output before writing evidence.
+
+For multi-step work, persist final records in an existing git-ignored workflow
+report so review, compaction recovery, and branch finishing consume the same
+source. Under SDD, use `.superpowers/sdd/final-evidence.md` after
+`scripts/sdd-workspace` initializes its self-ignoring directory. Never create an
+unignored evidence artifact that makes the recorded clean-tree state false.
+
+TDD RED/GREEN records prove development order and focused behavior. They do not
+automatically prove final lint, build, repository-wide test, or integration
+claims.
+
+### Reuse is allowed only when
+
+- `kind` is `validator`, `exit_status` is zero, and the recorded output proves
+  every requested claim.
+- `output_ref` is readable and supports `result_summary` without omitted
+  failures or warnings.
+- The command started and finished on the recorded clean committed tree;
+  validator side effects did not dirty it.
+- Current `head_sha`, `tree_sha`, `command`, `cwd`, `scope`, `claim_ids`, and
+  relevant environment still match.
+- No code, generated-file, dependency, configuration, merge, rebase,
+  cherry-pick, or review-fix change occurred afterward.
+- `expires_at` is absent or still valid for external-service or runtime
+  evidence.
+
+A missing, unknown, stale, failed, narrower, or mismatched field means rerun.
+Never infer validity.
 
 ## The Gate Function
 
 ```
 BEFORE claiming any status or expressing satisfaction:
 
-1. IDENTIFY: What command proves this claim?
-2. RUN: Execute the FULL command (fresh, complete)
-3. READ: Full output, check exit code, count failures
-4. VERIFY: Does output confirm the claim?
+1. IDENTIFY: What claims and commands must be proved?
+2. CHECK: Is there valid evidence for this exact tree, scope, and claim set?
+3. RUN: If not, execute the missing command(s) now.
+4. READ: Inspect full output, exit code, and failure counts.
+5. RECORD: Store or update the validator evidence fields above.
+6. VERIFY: Does the evidence confirm every claim?
    - If NO: State actual status with evidence
    - If YES: State claim WITH evidence
-5. ONLY THEN: Make the claim
+7. ONLY THEN: Make the claim
 
 Skip any step = lying, not verifying
 ```
@@ -41,12 +98,12 @@ Skip any step = lying, not verifying
 
 | Claim | Requires | Not Sufficient |
 |-------|----------|----------------|
-| Tests pass | Test command output: 0 failures | Previous run, "should pass" |
+| Tests pass | Valid evidence for the current tree and test claim | Run on a different tree, "should pass" |
 | Linter clean | Linter output: 0 errors | Partial check, extrapolation |
 | Build succeeds | Build command: exit 0 | Linter passing, logs look good |
 | Bug fixed | Test original symptom: passes | Code changed, assumed fixed |
 | Regression test works | Red-green cycle verified | Test passes once |
-| Agent completed | VCS diff shows changes | Agent reports "success" |
+| Agent completed | Verified diff plus valid task evidence | Agent reports "success" |
 | Requirements met | Line-by-line checklist | Tests passing |
 
 ## Red Flags - STOP
@@ -54,8 +111,9 @@ Skip any step = lying, not verifying
 - Using "should", "probably", "seems to"
 - Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
 - About to commit/push/PR without verification
-- Trusting agent success reports
+- Trusting agent success reports without checking evidence identity
 - Relying on partial verification
+- Reusing evidence after the tree, command, scope, or claim changed
 - Thinking "just this once"
 - Tired and wanting work over
 - **ANY wording implying success without having run verification**
@@ -68,17 +126,18 @@ Skip any step = lying, not verifying
 | "I'm confident" | Confidence ≠ evidence |
 | "Just this once" | No exceptions |
 | "Linter passed" | Linter ≠ compiler |
-| "Agent said success" | Verify independently |
+| "Agent said success" | Verify its evidence identity and the implementation |
 | "I'm tired" | Exhaustion ≠ excuse |
 | "Partial check is enough" | Partial proves nothing |
+| "The suite just passed" | Only if the evidence still matches this tree and claim |
 | "Different words so rule doesn't apply" | Spirit over letter |
 
 ## Key Patterns
 
 **Tests:**
 ```
-✅ [Run test command] [See: 34/34 pass] "All tests pass"
-❌ "Should pass now" / "Looks correct"
+✅ [Valid evidence: matching tree/command/scope, 34/34 pass] "All tests pass"
+❌ "Should pass now" / stale evidence / narrower command
 ```
 
 **Regression tests (TDD Red-Green):**
@@ -101,7 +160,7 @@ Skip any step = lying, not verifying
 
 **Agent delegation:**
 ```
-✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
+✅ Agent reports evidence → Check identity + diff → Verify changes → Report actual state
 ❌ Trust agent report
 ```
 
@@ -134,6 +193,7 @@ From 24 failure memories:
 
 **No shortcuts for verification.**
 
-Run the command. Read the output. THEN claim the result.
+Reuse evidence only when every identity field still matches. Otherwise run the
+command, read the output, record the evidence, then claim the result.
 
 This is non-negotiable.

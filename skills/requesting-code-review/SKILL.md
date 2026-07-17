@@ -5,16 +5,26 @@ description: Use when completing tasks, implementing major features, or before m
 
 # Requesting Code Review
 
-Dispatch a code reviewer subagent to catch issues before they cascade. The reviewer gets precisely crafted context for evaluation — never your session's history. This keeps the reviewer focused on the work product, not your thought process, and preserves your own context for continued work.
+Dispatch a code reviewer with precisely crafted requirements and diff context,
+never the session's history. Use task review before meaningful risk can cascade,
+and use one broad final review for the complete change.
 
-**Core principle:** Review early, review often.
+**Core principle:** Review before risk compounds; always review the final
+whole-change result.
 
 ## When to Request Review
 
 **Mandatory:**
-- After each task in subagent-driven development
-- After completing major feature
-- Before merge to main
+- At R1 and R2 deliverable boundaries before dependent work starts
+- When classification is unknown, disputed, or forced by implementer concerns
+- After final validation and before merge to main
+
+**Deferred to final review:**
+- Confirmed R0 deliverables with no exported or downstream-consumed interface,
+  user-visible failure behavior, shared format/configuration, multi-module
+  integration, auth, permissions, secrets, money, tenant data, migration,
+  destructive operation, queue, retry/idempotency, concurrency, production
+  configuration, deployment behavior, trust boundary, or cross-service contract
 
 **Optional but valuable:**
 - When stuck (fresh perspective)
@@ -23,9 +33,19 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 
 ## How to Request
 
-**1. Get git SHAs:**
+**1. Identify the gate and get git SHAs:**
+
+- Task gate: use the commit recorded before the deliverable and the current
+  task head.
+- Final gate: use the branch merge base and the final validated head.
+
 ```bash
-BASE_SHA=$(git rev-parse HEAD~1)  # or origin/main
+# R1/R2 task gate
+BASE_SHA="$RECORDED_PRE_DELIVERABLE_SHA"
+HEAD_SHA=$(git rev-parse HEAD)
+
+# Final whole-change gate
+BASE_SHA=$(git merge-base main HEAD)
 HEAD_SHA=$(git rev-parse HEAD)
 ```
 
@@ -38,6 +58,7 @@ Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md
 - `{PLAN_OR_REQUIREMENTS}` - What it should do
 - `{BASE_SHA}` - Starting commit
 - `{HEAD_SHA}` - Ending commit
+- `{VALIDATOR_EVIDENCE}` - Final-tree or task evidence for the reviewed claims
 
 **3. Act on feedback:**
 - Fix Critical issues immediately
@@ -48,9 +69,9 @@ Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md
 ## Example
 
 ```
-[Just completed Task 2: Add verification function]
+[Just completed R1 Task 2: Add exported verification modes]
 
-You: Let me request code review before proceeding.
+You: This R1 deliverable must be reviewed before dependent work.
 
 BASE_SHA=$(git log --oneline | grep "Task 1" | head -1 | awk '{print $1}')
 HEAD_SHA=$(git rev-parse HEAD)
@@ -69,28 +90,36 @@ HEAD_SHA=$(git rev-parse HEAD)
   Assessment: Ready to proceed
 
 You: [Fix progress indicators]
+[Re-run affected validators and update evidence]
+[Re-review changed scope]
 [Continue to Task 3]
+
+[After all tasks and final validation]
+[Request broad final review from merge base to validated head]
 ```
 
 ## Integration with Workflows
 
 **Subagent-Driven Development:**
-- Review after EACH task
-- Catch issues before they compound
-- Fix before moving to next task
+- Defer confirmed R0 task review to the mandatory final review
+- Review R1/R2 deliverables before dependent work
+- Force review for concerns or uncertain classification
+- Review the whole final change after final validation
 
 **Executing Plans:**
-- Review after each task or at natural checkpoints
-- Get feedback, apply, continue
+- Review at declared risk boundaries
+- Review the whole final change before integration
 
 **Ad-Hoc Development:**
-- Review before merge
+- Review the whole change before merge
 - Review when stuck
 
 ## Red Flags
 
 **Never:**
-- Skip review because "it's simple"
+- Bypass a required R1/R2 or final review because "it's simple"
+- Treat file count alone as proof that a task is R0
+- Suppress an observable review trigger with a plan label
 - Ignore Critical issues
 - Proceed with unfixed Important issues
 - Argue with valid technical feedback

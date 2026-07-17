@@ -9,33 +9,45 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 Guide completion of development work by presenting clear options and handling chosen workflow.
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+**Core principle:** Verify final evidence → Detect environment → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
 ## The Process
 
-### Step 1: Verify Tests
+### Step 1: Verify Final Evidence
 
-**Before presenting options, verify tests pass:**
+**Before presenting options, verify the final claims.**
+
+Read the caller's final evidence source. Under SDD this is
+`.superpowers/sdd/final-evidence.md`.
+Reuse valid final-tree validator evidence when it covers the required command,
+scope, environment, and claim IDs for the current clean HEAD and tree.
+Do not rerun an identical passing command merely because this skill boundary was
+crossed.
+
+If evidence is missing, stale, failed, narrower than the claim, or from a
+different tree, run the missing final validator now:
 
 ```bash
-# Run project's test suite
-npm test / cargo test / pytest / go test ./...
+# Run the plan's missing final validator, for example:
+npm test
+npm run lint
+npm run typecheck
 ```
 
-**If tests fail:**
+**If a validator fails:**
 ```
-Tests failing (<N> failures). Must fix before completing:
+Final validation failed: <command>
 
 [Show failures]
 
-Cannot proceed with merge/PR until tests pass.
+Cannot proceed with merge/PR until every final claim has valid evidence.
 ```
 
 Stop. Don't proceed to Step 2.
 
-**If tests pass:** Continue to Step 2.
+**If every final claim has valid evidence:** Continue to Step 2.
 
 ### Step 2: Detect Environment
 
@@ -192,9 +204,9 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 ## Common Mistakes
 
-**Skipping test verification**
-- **Problem:** Merge broken code, create failing PR
-- **Fix:** Always verify tests before offering options
+**Skipping final verification**
+- **Problem:** Merge broken code, create failing PR, or trust stale evidence
+- **Fix:** Require valid evidence for the exact final tree before offering options
 
 **Open-ended questions**
 - **Problem:** "What should I do next?" is ambiguous
