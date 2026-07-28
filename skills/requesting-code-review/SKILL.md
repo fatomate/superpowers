@@ -1,35 +1,47 @@
 ---
 name: requesting-code-review
-description: Use when completing tasks, implementing major features, or before merging to verify work meets requirements
+description: Use when a planned review boundary has unresolved correctness risk, dependent work would amplify an interface defect, or high-risk work is ready for final approval
 ---
 
 # Requesting Code Review
 
 Dispatch a code reviewer with precisely crafted requirements and diff context,
-never the session's history. Use task review before meaningful risk can cascade,
-and use one broad final review for the complete change.
+never the session's history. Review only when independent judgment closes an
+observable correctness trigger.
 
-**Core principle:** Review before risk compounds; always review the final
-whole-change result.
+**Core principle:** Review before risk compounds, not because a task or final
+milestone exists.
 
 ## When to Request Review
 
 **Mandatory:**
-- At R1 and R2 deliverable boundaries before dependent work starts
 - When classification is unknown, disputed, or forced by implementer concerns
-- After final validation and before integration
+- At an R1 boundary only when dependent work would amplify an unreviewed
+  interface defect or unresolved correctness uncertainty remains
+- At an R2 boundary before dependent irreversible or high-blast-radius work
+- For the final R2 whole-change result after implementation and focused
+  evidence, before broad final validation
+- When the approved plan or user explicitly requires deep review
 
-**Deferred to final review:**
+**No independent review by default:**
 - Confirmed R0 deliverables with no exported or downstream-consumed interface,
   user-visible failure behavior, shared format/configuration, multi-module
   integration, auth, permissions, secrets, money, tenant data, migration,
   destructive operation, queue, retry/idempotency, concurrency, production
   configuration, deployment behavior, trust boundary, or cross-service contract
+- R0-only work needs no independent final review when evidence is complete and
+  no concerns emerged
+- Routine R1 work with complete evidence, no dependent amplification, and no
+  unresolved correctness uncertainty
 
 **Optional but valuable:**
 - When stuck (fresh perspective)
 - Before refactoring (baseline check)
 - After fixing complex bug
+
+Routine R1 work gets at most one independent specialist gate. If runtime or
+platform evidence is the unresolved gap, route QA instead of code review. Use
+both only when separate documented gaps require both.
 
 ## How to Request
 
@@ -37,7 +49,8 @@ whole-change result.
 
 - Task gate: use the commit recorded before the deliverable and the current
   task head.
-- Final gate: use the branch merge base and the final validated head.
+- Final gate: use the branch merge base and the focused-validated final
+  candidate head.
 
 ```bash
 # R1/R2 task gate
@@ -58,9 +71,11 @@ branch names.
 
 Set `{REVIEW_GATE}` to `task` or `final`, then fill the template at
 [code-reviewer.md](code-reviewer.md). If a reviewer subagent is available,
-dispatch it with that packet. If a reviewer subagent is unavailable, prepare
-the same packet for an independent human review checkpoint and block dependent
-work or integration until it is approved. The implementing session cannot approve its own review checkpoint.
+dispatch it with that packet. If a required reviewer subagent is unavailable,
+prepare the same packet for an independent human review checkpoint and block
+only the dependent work or integration covered by that gate until it is
+approved. The implementing session cannot approve its own review checkpoint
+when independent review is required.
 
 **Placeholders:**
 - `{REVIEW_GATE}` - `task` or `final`
@@ -68,20 +83,24 @@ work or integration until it is approved. The implementing session cannot approv
 - `{PLAN_OR_REQUIREMENTS}` - What it should do
 - `{BASE_SHA}` - Starting commit
 - `{HEAD_SHA}` - Ending commit
-- `{VALIDATOR_EVIDENCE}` - Final-tree or task evidence for the reviewed claims
+- `{VALIDATOR_EVIDENCE}` - Candidate-tree task or final evidence for the
+  reviewed correctness claims
 
 **3. Act on feedback:**
 - Fix Critical issues immediately
-- Fix Important issues before proceeding
+- Fix Important issues when they violate acceptance criteria, block release, or
+  present a high-confidence material defect in the authorized scope
 - Note Minor issues for later
+- A non-blocking finding outside the acceptance criteria does not authorize scope expansion. Record it as a follow-up or ask before implementing it.
 - Push back if reviewer is wrong (with reasoning)
 
 ## Example
 
 ```
-[Just completed R1 Task 2: Add exported verification modes]
+[Just completed R1 Task 2: Add verification modes consumed by Task 3]
 
-You: This R1 deliverable must be reviewed before dependent work.
+You: Task 3 will build on this interface, so a defect would amplify. This R1
+deliverable needs one task review before dependent work.
 
 BASE_SHA="$RECORDED_PRE_DELIVERABLE_SHA"
 HEAD_SHA=$(git rev-parse HEAD)
@@ -106,34 +125,39 @@ You: [Fix progress indicators]
 [Re-review changed scope]
 [Continue to Task 3]
 
-[After all tasks and final validation]
-[Request broad final review from merge base to validated head]
+[After all tasks and focused validation, before broad final validation]
+[Request broad final review from merge base to the focused-validated candidate]
 ```
 
 ## Integration with Workflows
 
 **Subagent-Driven Development:**
-- Defer confirmed R0 task review to the mandatory final review
-- Review R1/R2 deliverables before dependent work
+- Skip task and final review for confirmed R0-only work with complete evidence
+- Review R1 only before dependent amplification or for unresolved correctness
+- Review R2 at meaningful risk boundaries and at final
 - Force review for concerns or uncertain classification
-- Review the whole final change after final validation
+- Apply the plan's final specialist routing before broad final validation
 
 **Executing Plans:**
 - Review at declared risk boundaries
-- Review the whole final change before integration
+- Apply the plan's final specialist routing before integration
 
 **Ad-Hoc Development:**
-- Review the whole change before merge
+- Review only for an observable correctness trigger
 - Review when stuck
 
 ## Red Flags
 
 **Never:**
-- Bypass a required R1/R2 or final review because "it's simple"
+- Bypass a required R1/R2 review because "it's simple"
+- Dispatch review solely because work is R1, multi-file, user-visible, final, or
+  ready to merge
 - Treat file count alone as proof that a task is R0
 - Suppress an observable review trigger with a plan label
 - Ignore Critical issues
-- Proceed with unfixed Important issues
+- Proceed with an unfixed acceptance-violating or release-blocking Important
+  issue
+- Turn non-blocking hardening into implementation without scope authorization
 - Argue with valid technical feedback
 
 **If reviewer wrong:**

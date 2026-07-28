@@ -29,22 +29,29 @@ For each task:
    dependencies, acceptance tests, failure handling, and review triggers
 3. Use RED-GREEN-REFACTOR for behavior changes
 4. Run the focused task validators and record their evidence
-5. At an R1/R2 boundary, use `superpowers:requesting-code-review` before
-   dependent work; when subagents are unavailable, use that skill's independent
-   human review checkpoint path; for confirmed R0, record review deferral to final
+5. At a declared review boundary, use `superpowers:requesting-code-review`
+   before dependent work. R1 requires this only when dependent work would
+   amplify an unreviewed interface defect or unresolved correctness uncertainty
+   remains. R2 uses meaningful risk boundaries. For confirmed R0, record that no
+   independent review is required.
 6. Mark as completed
 
 ### Step 3: Complete Development
 
 After all tasks complete and verified:
-- Run the plan's final validator set once on the final clean tree and record the
-  evidence for every final claim in the current execution report or an existing
-  git-ignored evidence file; if neither is available, keep it inline rather than
-  creating an unignored artifact
-- Use `superpowers:requesting-code-review` for the mandatory final whole-change
-  review
+- Apply the plan's final review routing before broad final validation. R0-only
+  work needs no independent final review; routine R1 review requires an
+  observable correctness trigger; R2 final correctness review remains
+  mandatory.
 - If review fixes change the tree, replace invalidated final evidence and
-  repeat the final whole-change review across the complete final range
+  re-review only the affected scope. Regenerate the complete final range only
+  when the final whole-change gate itself remains triggered.
+- Run the plan's final validator set once on the final clean reviewed tree and
+  record the evidence for every final claim in the current execution report or
+  an existing git-ignored evidence file; if neither is available, keep it inline
+  rather than creating an unignored artifact. If valid exact-tree evidence
+  already proves every declared final claim, record reuse and run no additional
+  command; do not invent a broad suite for the final phase.
 - Announce: "I'm using the finishing-a-development-branch skill to complete this work."
 - **REQUIRED SUB-SKILL:** Use superpowers:finishing-a-development-branch
 - Follow that skill; it should reuse matching final evidence, present options,

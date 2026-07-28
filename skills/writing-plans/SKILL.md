@@ -80,7 +80,8 @@ include this section.]
 | C1 | [observable outcome] | `[exact command]` | [exit status and signal] |
 
 - Observable high-risk surfaces that require task-boundary review
-- Final whole-change review requirement
+- Final specialist routing: `none`, correctness review, runtime/QA evidence, or
+  triggered security review, with the observable evidence gap for each
 - Integration validator commands for any merge, rebase, cherry-pick, or other
   operation that creates a new tree
 - Expiry conditions for external-service or runtime evidence, if applicable
@@ -122,12 +123,14 @@ include this section.]
 - [how partial work fails safely and how to revert this deliverable]
 
 **Review Triggers:**
-- [R0, R1, or R2 plus every observable trigger; use `R0: none` only when no
+- [R0, R1, or R2 plus every observable risk; use `R0: none` only when no
   exported or downstream-consumed interface, user-visible failure behavior,
   shared format/configuration, multi-module integration, auth, permissions,
   secrets, money, tenant data, migration, destructive operation, queue,
   retry/idempotency, concurrency, production configuration, deployment effect,
-  trust boundary, or cross-service contract changes]
+  trust boundary, or cross-service contract changes. Then state `review: none`
+  unless dependent work would amplify an unreviewed R1 interface defect,
+  correctness uncertainty remains, or an R2 boundary requires review.]
 
 **Focused Validation:**
 - `[exact task-slice command]` → [claim it proves]
@@ -177,9 +180,11 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 dependencies, failure handling, review triggers, focused validation, and final
 claim IDs? Does every final claim have a validator command?
 
-**5. Review classification:** Does an R0 task actually have none of the complete
-R1/R2 triggers listed in the task template? Unknown or disputed classification
-defaults to R1.
+**5. Review classification and budget:** Does an R0 task actually have none of
+the complete R1/R2 risks listed in the task template? Unknown or disputed
+classification defaults to R1. Routine R1 uses at most one specialist gate and
+does not require review merely because it is R1. Does final specialist routing
+name an observable unresolved gap rather than a tier label?
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
@@ -190,7 +195,7 @@ After saving the plan, offer execution choice:
 **"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Two execution options:**
 
 **1. Subagent-Driven (recommended)** - I dispatch a fresh subagent per
-deliverable, use risk-triggered task reviews, and run a final whole-change review
+deliverable and apply evidence-triggered task and final review routing
 
 **2. Inline Execution** - Execute tasks in this session using executing-plans, batch execution with checkpoints
 
@@ -198,8 +203,7 @@ deliverable, use risk-triggered task reviews, and run a final whole-change revie
 
 **If Subagent-Driven chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development
-- Fresh subagent per deliverable + risk-triggered task review + final
-  whole-change review
+- Fresh subagent per deliverable + evidence-triggered task and final review
 
 **If Inline Execution chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:executing-plans

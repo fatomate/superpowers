@@ -43,6 +43,9 @@ exit_status: 0
 result_summary: "148 passed, 0 failed, output pristine"
 output_ref: report section or ignored artifact with relevant sanitized output
 expires_at: null
+carried_forward_from_head_sha: null
+intervening_diff_ref: null
+impact_analysis: null
 ```
 
 Record only environment identity, never secret values, tokens, credentials, or
@@ -63,7 +66,9 @@ claims.
 
 Uncommitted fresh verification is not reusable evidence. It may support an
 immediate statement about the current working tree, but before recording
-reusable evidence, commit the relevant changes and rerun the required validators on the clean committed tree.
+reusable evidence, commit the relevant changes. On the clean committed tree,
+rerun invalidated validators and use a carry-forward impact record only for
+unaffected evidence.
 
 ### Reuse is allowed only when
 
@@ -73,10 +78,16 @@ reusable evidence, commit the relevant changes and rerun the required validators
   failures or warnings.
 - The command started and finished on the recorded clean committed tree;
   validator side effects did not dirty it.
-- Current `head_sha`, `tree_sha`, `command`, `cwd`, `scope`, `claim_ids`, and
-  relevant environment still match.
-- No code, generated-file, dependency, configuration, merge, rebase,
-  cherry-pick, or review-fix change occurred afterward.
+- `command`, `cwd`, `scope`, `claim_ids`, and relevant environment still match.
+- Either current `head_sha` and `tree_sha` match, or a clean-tree carry-forward
+  record names the original validated head, the complete intervening diff, and
+  an impact analysis proving the diff is outside the validator's declared
+  scope, dependency closure, generated inputs, environment, and claims.
+- A later change invalidates only evidence whose scope, dependency closure,
+  generated inputs, environment, or claims it can affect. Dependency,
+  configuration, integration, merge, rebase, and cherry-pick changes normally
+  affect broad evidence. If impact is uncertain, rerun rather than carrying
+  evidence forward.
 - `expires_at` is absent or still valid for external-service or runtime
   evidence.
 
@@ -120,7 +131,8 @@ Skip any step = lying, not verifying
 - About to commit/push/PR without verification
 - Trusting agent success reports without checking evidence identity
 - Relying on partial verification
-- Reusing evidence after the tree, command, scope, or claim changed
+- Reusing evidence after a relevant tree, command, scope, environment, or claim
+  change without a complete carry-forward impact record
 - Thinking "just this once"
 - Tired and wanting work over
 - **ANY wording implying success without valid verification evidence**
@@ -136,7 +148,7 @@ Skip any step = lying, not verifying
 | "Agent said success" | Verify its evidence identity and the implementation |
 | "I'm tired" | Exhaustion ≠ excuse |
 | "Partial check is enough" | Partial proves nothing |
-| "The suite just passed" | Only if the evidence still matches this tree and claim |
+| "The suite just passed" | Only if evidence matches this tree and claim, or a complete impact record proves the intervening diff cannot affect them |
 | "Different words so rule doesn't apply" | Spirit over letter |
 
 ## Key Patterns

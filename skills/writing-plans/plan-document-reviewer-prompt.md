@@ -26,7 +26,7 @@ Subagent (general-purpose):
     | Behavioral Contract | Inputs, outputs, state transitions, invariants, and failure behavior are explicit |
     | Interfaces and Dependencies | Consumed and produced interfaces match across tasks; prerequisites and downstream consumers are named |
     | Acceptance and Validation | RED/GREEN commands and expected outcomes are exact; every final claim ID has task coverage and a final validator |
-    | Review Routing | R0/R1/R2 classification matches observable triggers; no triggered risk is suppressed |
+    | Review Routing | R0/R1/R2 classification matches observable risks; routine R1 uses at most one specialist gate; task and final specialists each have a documented evidence gap |
     | Buildability | Could an engineer follow this plan without getting stuck? |
 
     ## Calibration
@@ -43,6 +43,13 @@ Subagent (general-purpose):
     permissions, secrets, money, tenant data, migration, destructive operation,
     queue, retry/idempotency, concurrency, production configuration, deployment
     behavior, trust boundary, or cross-service contract.
+
+    Routine R1 uses at most one specialist gate. R1 classification alone does
+    not require independent review: the plan must identify unresolved
+    correctness uncertainty or show that dependent work would amplify an
+    unreviewed interface defect. Final review is `none` for R0-only work unless
+    concerns emerged. R2 retains final correctness review and adds security only
+    for a changed source-to-sink trust path.
 
     Exact production code is not required by default. Flag its absence only when
     an algorithm, protocol, migration, or generated text remains ambiguous

@@ -201,8 +201,8 @@ and carries validator evidence forward, or executes contracts in batches.
 
 5. **test-driven-development** - Activates during implementation. Enforces RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. Deletes code written before tests.
 
-6. **requesting-code-review** - Activates at R1/R2 task boundaries and for the
-mandatory final whole-change review. Reviews against the plan and reports issues
+6. **requesting-code-review** - Activates at triggered R1 task boundaries and
+R2 task or final correctness gates. Reviews against the plan and reports issues
 by severity.
 
 7. **finishing-a-development-branch** - Activates when tasks complete. Reuses
@@ -232,7 +232,7 @@ valid final-tree validator evidence, presents options
 - **using-git-worktrees** - Parallel development branches
 - **finishing-a-development-branch** - Merge/PR decision workflow
 - **subagent-driven-development** - Fast iteration with risk-triggered task
-  review and mandatory final whole-change review
+  and final whole-change review, with mandatory R2 final correctness
 
 **Meta**
 - **writing-skills** - Create new skills following best practices (includes testing methodology)
