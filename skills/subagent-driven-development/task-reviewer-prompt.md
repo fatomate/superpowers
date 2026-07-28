@@ -15,7 +15,7 @@ Subagent (general-purpose):
   prompt: |
     You are reviewing one task's implementation: first whether it matches its
     requirements, then whether it is well-built. This is a task-scoped gate,
-    not a merge review — a broad whole-branch review happens separately after
+    not a merge review; a broad whole-change review happens separately after
     all tasks are complete.
 
     ## What Was Requested
@@ -61,16 +61,27 @@ Subagent (general-purpose):
     implementer grading their own work. Judge the code on its merits — a
     stated rationale never downgrades a finding's severity.
 
+    ## Validator Evidence
+
+    Validate the evidence identity before relying on reported results:
+    `kind`, `head_sha`, `tree_sha`, clean-tree state, exact command, working
+    directory, scope, claim IDs, completion time, exit status, result summary,
+    supporting output reference, and any expiry. Compare the identity against
+    the diff head and the claims this task must prove.
+
+    Missing, stale, failed, narrower, mismatched, or expired evidence is an
+    Important finding. Do not silently repair it by running a broad suite; name
+    the exact evidence the implementer must produce.
+
     ## Tests
 
-    The implementer already ran the tests and reported results with TDD
-    evidence for exactly this code. Do not re-run the suite to confirm their
-    report. Run a test only when reading the code raises a specific doubt
-    that no existing run answers — and then a focused test, never a
-    package-wide suite, race detector run, or repeated/high-count loop. If
-    heavy validation seems warranted, recommend it in your report instead of
-    running it. If you cannot run commands in this environment, name the
-    test you would run.
+    When the implementer's validator evidence is valid for exactly this code
+    and claim, do not re-run the suite to confirm it. Run a test only when
+    reading the code raises a specific doubt that no existing run answers.
+    Then run a focused test, never a package-wide suite, race detector run, or
+    repeated/high-count loop. If heavy validation seems warranted, recommend it
+    in your report instead of running it. If you cannot run commands in this
+    environment, name the test you would run.
 
     Warnings or other noise in the implementer's reported test output are
     findings — test output should be pristine.

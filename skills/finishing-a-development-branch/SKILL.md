@@ -1,6 +1,6 @@
 ---
 name: finishing-a-development-branch
-description: Use when implementation is complete, all tests pass, and you need to decide how to integrate the work - guides completion of development work by presenting structured options for merge, PR, or cleanup
+description: Use when development work has reached an integration, pull-request, retention, or discard decision point
 ---
 
 # Finishing a Development Branch
@@ -9,33 +9,45 @@ description: Use when implementation is complete, all tests pass, and you need t
 
 Guide completion of development work by presenting clear options and handling chosen workflow.
 
-**Core principle:** Verify tests → Detect environment → Present options → Execute choice → Clean up.
+**Core principle:** Verify final evidence → Detect environment → Present options → Execute choice → Clean up.
 
 **Announce at start:** "I'm using the finishing-a-development-branch skill to complete this work."
 
 ## The Process
 
-### Step 1: Verify Tests
+### Step 1: Verify Final Evidence
 
-**Before presenting options, verify tests pass:**
+**Before presenting options, verify the final claims.**
+
+Read the caller's final evidence source. Under SDD this is
+`.superpowers/sdd/final-evidence.md`.
+Reuse valid final-tree validator evidence when it covers the required command,
+scope, environment, and claim IDs for the current clean HEAD and tree.
+Do not rerun an identical passing command merely because this skill boundary was
+crossed.
+
+If evidence is missing, stale, failed, narrower than the claim, or from a
+different tree, run the missing final validator now:
 
 ```bash
-# Run project's test suite
-npm test / cargo test / pytest / go test ./...
+# Run the plan's missing final validator, for example:
+npm test
+npm run lint
+npm run typecheck
 ```
 
-**If tests fail:**
+**If a validator fails:**
 ```
-Tests failing (<N> failures). Must fix before completing:
+Final validation failed: <command>
 
 [Show failures]
 
-Cannot proceed with merge/PR until tests pass.
+Cannot proceed with merge/PR until every final claim has valid evidence.
 ```
 
 Stop. Don't proceed to Step 2.
 
-**If tests pass:** Continue to Step 2.
+**If every final claim has valid evidence:** Continue to Step 2.
 
 ### Step 2: Detect Environment
 
@@ -56,12 +68,9 @@ This determines which menu to show and how cleanup works:
 
 ### Step 3: Determine Base Branch
 
-```bash
-# Try common base branches
-git merge-base HEAD main 2>/dev/null || git merge-base HEAD master 2>/dev/null
-```
-
-Or ask: "This branch split from main - is that correct?"
+Use the recorded intended integration target from the plan or workflow. If it
+is unknown, ask your human partner rather than inferring it from conventional
+branch names.
 
 ### Step 4: Present Options
 
@@ -106,8 +115,10 @@ git checkout <base-branch>
 git pull
 git merge <feature-branch>
 
-# Verify tests on merged result
-<test command>
+# Reuse evidence only when the exact merged HEAD/tree and claims still match.
+# Otherwise run the plan's affected final and integration validators and record
+# replacement evidence before cleanup.
+<affected final and integration validators>
 
 # Only after merge succeeds: cleanup worktree (Step 6), then delete branch
 ```
@@ -192,9 +203,9 @@ git worktree prune  # Self-healing: clean up any stale registrations
 
 ## Common Mistakes
 
-**Skipping test verification**
-- **Problem:** Merge broken code, create failing PR
-- **Fix:** Always verify tests before offering options
+**Skipping final verification**
+- **Problem:** Merge broken code, create failing PR, or trust stale evidence
+- **Fix:** Require valid evidence for the exact final tree before offering options
 
 **Open-ended questions**
 - **Problem:** "What should I do next?" is ambiguous
@@ -223,8 +234,9 @@ git worktree prune  # Self-healing: clean up any stale registrations
 ## Red Flags
 
 **Never:**
-- Proceed with failing tests
-- Merge without verifying tests on result
+- Proceed without valid final evidence
+- Merge without verifying all affected final and integration claims on the
+  result
 - Delete work without confirmation
 - Force-push without explicit request
 - Remove a worktree before confirming merge success
@@ -232,7 +244,7 @@ git worktree prune  # Self-healing: clean up any stale registrations
 - Run `git worktree remove` from inside the worktree
 
 **Always:**
-- Verify tests before offering options
+- Require valid final evidence before offering options
 - Detect environment before presenting menu
 - Present exactly 4 options (or 3 for detached HEAD)
 - Get typed confirmation for Option 4

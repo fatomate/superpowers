@@ -1,16 +1,28 @@
 #!/usr/bin/env bash
 # Helper functions for Claude Code skill tests
 
+TEST_HELPERS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEFAULT_PLUGIN_DIR="$(cd "$TEST_HELPERS_DIR/../.." && pwd)"
+
+indent_output() {
+    local text="$1"
+    while IFS= read -r line; do
+        printf '    %s\n' "$line"
+    done <<< "$text"
+}
+
 # Run Claude Code with a prompt and capture output
 # Usage: run_claude "prompt text" [timeout_seconds] [allowed_tools]
 run_claude() {
     local prompt="$1"
     local timeout="${2:-60}"
     local allowed_tools="${3:-}"
-    local output_file=$(mktemp)
+    local output_file
+    output_file=$(mktemp)
 
     # Build command as an argv array so timeout wraps claude directly.
-    local cmd=(claude -p "$prompt")
+    local plugin_dir="${SUPERPOWERS_PLUGIN_DIR:-$DEFAULT_PLUGIN_DIR}"
+    local cmd=(claude -p "$prompt" --plugin-dir "$plugin_dir")
     if [ -n "$allowed_tools" ]; then
         cmd+=(--allowed-tools="$allowed_tools")
     fi
@@ -42,7 +54,7 @@ assert_contains() {
         echo "  [FAIL] $test_name"
         echo "  Expected to find: $pattern"
         echo "  In output:"
-        echo "$output" | sed 's/^/    /'
+        indent_output "$output"
         return 1
     fi
 }
@@ -58,7 +70,7 @@ assert_not_contains() {
         echo "  [FAIL] $test_name"
         echo "  Did not expect to find: $pattern"
         echo "  In output:"
-        echo "$output" | sed 's/^/    /'
+        indent_output "$output"
         return 1
     else
         echo "  [PASS] $test_name"
@@ -74,7 +86,8 @@ assert_count() {
     local expected="$3"
     local test_name="${4:-test}"
 
-    local actual=$(echo "$output" | grep -c "$pattern" || echo "0")
+    local actual
+    actual=$(grep -c "$pattern" <<< "$output" || true)
 
     if [ "$actual" -eq "$expected" ]; then
         echo "  [PASS] $test_name (found $actual instances)"
@@ -84,7 +97,7 @@ assert_count() {
         echo "  Expected $expected instances of: $pattern"
         echo "  Found $actual instances"
         echo "  In output:"
-        echo "$output" | sed 's/^/    /'
+        indent_output "$output"
         return 1
     fi
 }
@@ -98,8 +111,10 @@ assert_order() {
     local test_name="${4:-test}"
 
     # Get line numbers where patterns appear
-    local line_a=$(echo "$output" | grep -n "$pattern_a" | head -1 | cut -d: -f1)
-    local line_b=$(echo "$output" | grep -n "$pattern_b" | head -1 | cut -d: -f1)
+    local line_a
+    local line_b
+    line_a=$(grep -n "$pattern_a" <<< "$output" | head -1 | cut -d: -f1 || true)
+    line_b=$(grep -n "$pattern_b" <<< "$output" | head -1 | cut -d: -f1 || true)
 
     if [ -z "$line_a" ]; then
         echo "  [FAIL] $test_name: pattern A not found: $pattern_a"
@@ -125,7 +140,8 @@ assert_order() {
 # Create a temporary test project directory
 # Usage: test_project=$(create_test_project)
 create_test_project() {
-    local test_dir=$(mktemp -d)
+    local test_dir
+    test_dir=$(mktemp -d)
     echo "$test_dir"
 }
 

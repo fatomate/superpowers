@@ -44,8 +44,11 @@ Subagent (general-purpose):
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
 
-    While iterating, run the focused test for what you're changing; run the
-    full suite once before committing, not after every edit.
+    While iterating, run the focused test for what you're changing. After
+    committing, run the focused validators that prove this task's acceptance
+    tests and claims on the committed tree, then confirm validator side effects
+    did not dirty it. The controller owns the final whole-change validator set;
+    do not run that full set unless this task brief explicitly assigns it.
 
     ## Code Organization
 
@@ -103,12 +106,15 @@ Subagent (general-purpose):
     - Is the test output pristine (no stray warnings or noise)?
 
     If you find issues during self-review, fix them now before reporting.
+    If self-review changes code, tests, generated files, dependencies, or
+    configuration, commit those changes, rerun the affected focused validators
+    on the new clean committed tree, and replace invalidated evidence before reporting.
 
     ## After Review Findings
 
     If a reviewer finds issues and you fix them, re-run the tests that cover
-    the amended code and append the results to your report file. Reviewers
-    will not re-run tests for you — your report is the test evidence.
+    the amended code and replace any invalidated evidence in your report file.
+    Reviewers will not re-run tests for you; your report is the test evidence.
 
     ## Report Format
 
@@ -118,6 +124,25 @@ Subagent (general-purpose):
     - **TDD Evidence** (if TDD was required for this task):
       - RED: command run, relevant failing output before implementation, and why the failure was expected
       - GREEN: command run and relevant passing output after implementation
+    - **Validator Evidence** for each focused validator:
+      - `kind: validator`
+      - `head_sha`: full committed HEAD
+      - `tree_sha`: `git rev-parse HEAD^{tree}`
+      - `working_tree_clean`: `true`
+      - `command`: exact command
+      - `cwd`: command working directory
+      - `scope`: files, package, repository, or integration boundary
+      - `environment`: relevant runtime, toolchain, service, and dependency identity
+      - `claim_ids`: plan claim IDs proved
+      - `completed_at`: ISO-8601 timestamp
+      - `exit_status`: exact exit status
+      - `result_summary`: pass/fail counts and warning state
+      - `output_ref`: report section or ignored artifact with relevant sanitized output
+      - `expires_at`: timestamp for expiring runtime evidence, otherwise `null`
+      - Never include secret values, tokens, credentials, or raw environment dumps
+      - Reference secret command arguments by environment-variable or provider
+        names, never resolved values; replace sensitive output with explicit
+        `[REDACTED]` markers while preserving every failure and warning
     - Files changed
     - Self-review findings (if any)
     - Any issues or concerns

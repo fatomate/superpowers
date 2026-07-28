@@ -131,6 +131,9 @@ npm test / cargo test / pytest / go test ./...
 
 **If tests pass:** Report ready.
 
+Baseline evidence describes the unchanged starting tree only. It cannot prove
+the final changed tree and must not be reused as completion evidence.
+
 ### Report
 
 ```
